@@ -1,10 +1,13 @@
+import './music-config.js';
+import { playlistGroups as grouping } from './playlist-groups.js';
+
 (() => {
   const $ = selector => document.querySelector(selector);
   const audio = $('#site-audio'), config = window.ASKER_MUSIC;
   const background = { name: 'Overjoy ★ OVERDOSE!!', artist: 'BilliumMoto/黑皇帝/Sobrem/Vally.exe', url: 'assets/music.mp3', cover: 'assets/album.webp', local: true };
   const local = { id: 'local', name: '原背景音乐', local: true, tracks: [background] };
   const library = new Map([['local', local]]), requests = new Map();
-  const grouping = window.AskerPlaylistGroups, shelfSize = 8, trackSize = 30;
+  const shelfSize = 8, trackSize = 30;
   let viewed = config.playlists[0]?.id || 'local', shelfFilter = 'all', shelfPage = 1, trackPage = 1;
   let queue = { id: 'local', name: local.name, tracks: [background] };
   let current = background, loop = 'all', messageTimer;

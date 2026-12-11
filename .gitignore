@@ -4,3 +4,5 @@ Thumbs.db
 *.log
 .private/
 __pycache__/
+node_modules/
+dist/

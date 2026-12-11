@@ -21,7 +21,7 @@
 ## 技术栈
 
 - **HTML5 / CSS3**：语义化页面，Grid、Flexbox、媒体查询、CSS 变量与动画实现版式、响应式布局和主题切换。
-- **原生 JavaScript**：Hash 路由、收藏内容渲染、相册预览、歌单筛选、分页与播放控制，不依赖前端框架或打包工具。
+- **原生 JavaScript**：Hash 路由、收藏内容渲染、相册预览、歌单筛选、分页与播放控制，使用 Vite 构建。
 - **HTMLAudioElement**：原生音频播放，配合自定义播放器实现播放暂停、上一首、下一首、进度、音量与循环模式。
 - **Python 3 标准库**：站长在本机同步网易云公开歌单，生成静态数据；也提供可选的本地静态预览服务。
 - **GitHub Pages**：托管 HTML、脚本、样式、图片与歌单数据。访客访问时不需要 Python、数据库或管理员服务。
@@ -61,13 +61,14 @@
 
 ## 本地运行
 
-克隆仓库后，可以直接打开 `index.html`；推荐使用 Python 3 启动预览：
+使用 Node.js 24，在项目目录执行：
 
 ```bash
-python preview.py --port 8765
+npm ci
+npm run dev
 ```
 
-访问 [本地预览](http://127.0.0.1:8765/)。Windows 用户也可以双击 `start-preview.cmd`。预览服务仅监听本机，提供静态文件，没有登录或写入接口。
+运行 `npm run build` 生成 `dist/`，再用 `npm run preview` 预览生产版本。原有 Python 预览工具也可以通过 HTTP 提供源码页面。
 
 ## 管理歌单
 
@@ -91,12 +92,12 @@ python sync_playlists.py --add 3208030727
 python sync_playlists.py --remove 3208030727
 ```
 
-同步需要网络和公开歌单。脚本会读取名称、封面与歌曲信息；同步失败时保留原索引，并提示失败的歌单。修改后应将 `playlists.json`、`music-config.js`、`music-data/` 以及脚本更新的 `index.html` 一起提交发布。
+同步需要网络和公开歌单。脚本会读取名称、封面与歌曲信息；同步失败时保留原索引，并提示失败的歌单。修改后应将 `playlists.json`、`music-config.js`、`music-data/`  一起提交发布。
 
 ## 目录结构
 
 ```text
-index.html             页面结构、主要样式与 Hash 路由
+index.html / main.js   页面结构、主要样式、入口与 Hash 路由
 personal.js            时钟与天气
 books.js               漫画、轻小说收藏数据
 album.js               相册预览交互
@@ -115,17 +116,7 @@ preview.py             可选的本地静态服务器
 
 ## 部署与更新
 
-本站发布于用户站点仓库 `ch20070319-glitch/ch20070319-glitch.github.io`。GitHub Pages 使用 `main` 分支根目录作为来源，提交推送后自动构建部署。可以在仓库的 **Actions** 中查看 `pages build and deployment` 状态。
-
-在与远端同步的本地仓库中完成修改后：
-
-```bash
-git add index.html assets music.js music.css personal.js album.js books.js playlist-groups.js playlists.json music-config.js music-data README.md
-git commit -m "Update personal archive"
-git push origin main
-```
-
-首次部署还需将其余运行文件和 `.nojekyll` 一起提交。本项目不需要 npm 安装、前端构建命令或常驻后端服务。
+站点仓库为 `ch20070319-glitch/ch20070319-glitch.github.io`。将本目录内容放在仓库根目录，在 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。推送到 `main` 后，`.github/workflows/pages.yml` 安装锁定依赖、构建并发布 `dist/`。可在 Actions 中查看部署结果或手动运行。歌单在本机同步，提交生成的数据文件即可。
 
 ## 播放与素材说明
 

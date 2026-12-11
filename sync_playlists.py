@@ -119,11 +119,6 @@ def synchronize():
     config = {'mode': 'static', 'updatedAt': timestamp, 'playlists': playlists}
     atomic_write(ROOT / 'music-config.js', 'window.ASKER_MUSIC = ' + json.dumps(config, ensure_ascii=False, indent=2) + ';\n')
     atomic_write(ROOT / 'music-data/manifest.json', json.dumps(config, ensure_ascii=False, indent=2) + '\n')
-    page = ROOT / 'index.html'
-    if page.exists():
-        content = page.read_text(encoding='utf-8')
-        content = re.sub(r'src="music-config\.js(?:\?[^"]*)?"', 'src="music-config.js?v=' + version + '"', content)
-        atomic_write(page, content)
     print(f'DONE: {len(playlists)} playlists, {sum(p["trackCount"] for p in playlists)} tracks. Publish music-config.js and music-data/ together.', flush=True)
     return 0
 
