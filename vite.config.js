@@ -1,10 +1,11 @@
 import { cp } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   base: './',
-  plugins: [{
+  plugins: [react(), {
     name: 'copy-site-media-and-playlists',
     apply: 'build',
     async writeBundle({ dir }) {

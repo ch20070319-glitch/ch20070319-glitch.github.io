@@ -1,125 +1,63 @@
-# Asker · Personal Archive 2.0
+# Asker · 个人小站
 
-一个用来分享个人喜好、生活片段与小项目的个人网站。以档案、杂志式版面为视觉方向，使用灰白纸面、细线、等宽编号和浅绿色点缀，记录喜欢的作品，也记录正在发生的生活。
+用 React 19 和 Vite 8 构建的静态网站，收录漫画与轻小说、生活照片、游戏感想、音乐歌单和个人项目。首页、收藏、相册、游戏、音乐、探索、联系共用同一个播放器。切换页面、筛选歌单或搜索歌曲时，音乐会继续播放。
 
-**访问网站：[ch20070319-glitch.github.io](https://ch20070319-glitch.github.io/)**
+## 本地预览
 
-## 主要内容
+**直接查看**　双击随源码包单独提供的 `Asker.html`，用浏览器打开即可。无需安装 Node.js 或 Python。断网时仍可查看站内插画、书评、相册和歌单曲目，点击播放可收听自带的背景音乐。
 
-| 导航 | 内容 |
-| --- | --- |
-| Home | 个人头像、签名、首页插画与站点介绍 |
-| Collection | 漫画、轻小说收藏，点击查看个人感想 |
-| Gallery | 生活照片与图片预览，支持前后切换 |
-| Games | 游戏推荐、个人评分、感想与 Steam 主页 |
-| Music | 网易云歌单、年份合集、歌曲分页与全站播放器 |
-| Explore | 正在完善的 noter 日常账本、MOYUKER 摸鱼小测试，以及 Asker 的 OC 人设图 |
-| Contact | 邮箱、GitHub、QQ 等联系入口 |
+沈阳天气由 Open-Meteo 提供。实时天气、网易云远程封面和在线歌曲需要联网。歌单快照只保存曲目信息和链接，部分歌曲可能因版权、地区或会员限制无法播放。
 
-顶部显示北京时间与沈阳天气；支持深浅主题切换。页面适配桌面与手机，图片预览、按钮和导航提供键盘操作及必要的无障碍标签。
+**从源码运行**　解压源码包，安装 Node.js 24。Windows 下双击 `start-preview.cmd` 可安装缺少的依赖、构建并打开本地预览。首次安装依赖通常需要联网。要边改边看，在 `package.json` 所在目录运行以下命令。
 
-## 技术栈
-
-- **HTML5 / CSS3**：语义化页面，Grid、Flexbox、媒体查询、CSS 变量与动画实现版式、响应式布局和主题切换。
-- **原生 JavaScript**：Hash 路由、收藏内容渲染、相册预览、歌单筛选、分页与播放控制，使用 Vite 构建。
-- **HTMLAudioElement**：原生音频播放，配合自定义播放器实现播放暂停、上一首、下一首、进度、音量与循环模式。
-- **Python 3 标准库**：站长在本机同步网易云公开歌单，生成静态数据；也提供可选的本地静态预览服务。
-- **GitHub Pages**：托管 HTML、脚本、样式、图片与歌单数据。访客访问时不需要 Python、数据库或管理员服务。
-- **外部数据源**：Open-Meteo 提供天气；网易云公开接口用于本机同步歌单，公开音源用于播放。
-
-## 工作原理
-
-### 页面切换与持续播放
-
-导航使用 `#home`、`#music` 等 URL Hash。脚本根据 Hash 显示对应的页面区块，并更新导航状态和页面标题，不重新加载整个文档。
-
-全站只保留一个位于页面区块之外的 `<audio>` 元素。因此，切换首页、相册或探索计划时，正在播放的音乐会继续。浏览其他歌单与切换分页不会立即更换播放队列；点击歌曲或“播放此歌单”后才切换。刷新网页或关闭浏览器会结束本次播放。
-
-### 歌单文件配置
-
-```text
-站长编辑 playlists.json
-          ↓
-本机运行 sync_playlists.py
-          ↓
-读取公开歌单名称、封面和歌曲信息
-          ↓
-生成 music-config.js 与 music-data/*.js
-          ↓
-提交到 GitHub → GitHub Pages 发布 → 所有访客读取相同数据
-```
-
-`playlists.json` 是站长维护的歌单清单，`music-config.js` 是生成的索引；每张歌单的歌曲单独保存于 `music-data/`，选择歌单时再加载。浏览歌单不依赖实时歌单 API，也不依赖访客浏览器的 localStorage。
-
-网站没有在线添加、删除或管理员登录入口。修改权由 GitHub 仓库权限控制；访客只能浏览和播放。关闭网页、换浏览器后，已发布的歌单仍然存在。网易云中的修改不会自动同步到本站，需要站长重新运行脚本并发布。
-
-### 年份合集与分页
-
-歌单名中的 `26 chapter1`、`2026 Chapter 1` 等格式会被识别为年份与月份，自动归入对应年份合集。年份从新到旧，同一年按 12 月至 1 月排序；没有月份的年度合集排在该年月份歌单之后，无法识别年份的歌单归入“其他歌单”。新年份会自动生成对应合集。
-
-歌单封面每页显示 8 张，歌曲列表每页显示 30 首。
-
-## 本地运行
-
-使用 Node.js 24，在项目目录执行：
-
-```bash
+```sh
 npm ci
 npm run dev
 ```
 
-运行 `npm run build` 生成 `dist/`，再用 `npm run preview` 预览生产版本。原有 Python 预览工具也可以通过 HTTP 提供源码页面。
+在浏览器打开终端显示的地址，按 `Ctrl+C` 停止服务。源码包不含 `node_modules/` 和 `dist/`。
 
-## 管理歌单
+| 命令 | 用途 |
+| --- | --- |
+| `npm test` | 检查七个页面的渲染、本地素材、播放器默认配置、歌单分组及曲目数量。 |
+| `npm run build` | 构建静态网站到 `dist/`。 |
+| `npm run preview` | 在本机预览上一次构建的 `dist/`。修改代码后需要重新构建。 |
+| `npm run standalone` | 重新构建，并生成可双击打开的单文件 `offline/Asker.html`。 |
 
-Windows 用户双击 `manage-playlists.cmd`，可在终端中添加、移除或同步歌单；双击 `update-playlists.cmd` 可同步全部歌单。
+也可以在构建后运行 `python preview.py`，从 [127.0.0.1:8765](http://127.0.0.1:8765/) 只读预览 `dist/`。源码目录的 `index.html` 需要由 Vite 处理。
 
-也可以编辑 `playlists.json`：
+## 修改网站
 
-```json
-{
-  "playlists": [
-    { "id": "3208030727", "label": "我的默认歌单" }
-  ]
-}
-```
+| 要改的内容 | 对应文件 |
+| --- | --- |
+| 页面标题、图标、启动时的主题 | `index.html` |
+| React 入口、`#home` 等页面路由、页脚 | `src/main.jsx` |
+| 导航、个人介绍、首页插画、时钟与天气 | `src/Shell.jsx`、`src/weather.js` |
+| 首页默认主图 | `assets/oc/asker-cover.jpg` |
+| 探索页的横版与竖版人设图 | `assets/oc/asker-landscape.jpg`、`assets/oc/asker-portrait.jpg` |
+| 书评与封面、照片与游戏数据 | `books.js`、`src/archive.js` |
+| 收藏、相册、游戏、项目与联系方式 | `src/Pages.jsx` |
+| 播放器、歌单列表、加载与年份排序 | `src/Music.jsx`、`src/library.js`、`playlist-groups.js` |
+| 颜色、明暗主题、桌面与手机布局 | `src/styles.css`、`src/pages.css`、`src/music.css` |
+| 图片和本地背景音乐 | `assets/` |
+| 构建与单文件打包 | `vite.config.js`、`scripts/standalone.mjs`、`src/media.js` |
 
-`id` 为网易云歌单 ID；`label` 是方便自己识别的备注，不会覆盖同步得到的原歌单名。请在现有数组里增删条目，保留需要的其他歌单。
+更换主图或人设图时，可用同名 JPEG 文件替换。新增站内图片时，把 JPEG、PNG 或 WebP 放入 `assets/`，在组件中通过 `media("assets/oc/asker-cover.jpg")` 这样的路径引用。普通构建使用文件路径，单文件版内嵌原始图片。修改后重新运行 `npm run standalone`，已有的单文件不会自动更新。
 
-```bash
-python sync_playlists.py
-python sync_playlists.py --add 3208030727
-python sync_playlists.py --remove 3208030727
-```
+## 管理网易云歌单
 
-同步需要网络和公开歌单。脚本会读取名称、封面与歌曲信息；同步失败时保留原索引，并提示失败的歌单。修改后应将 `playlists.json`、`music-config.js`、`music-data/`  一起提交发布。
+网站读取本地保存的公开歌单快照。网易云上的改动需要在本机重新同步。同步工具使用 Python 3 标准库，需要联网。
 
-## 目录结构
+- Windows 下双击 `manage-playlists.cmd` 可以添加、移除或同步歌单。双击 `update-playlists.cmd` 可同步全部歌单。
+- 也可编辑 `playlists.json` 的 `playlists` 数组，再运行 `python sync_playlists.py`。每条记录包含歌单 `id` 和可选的 `label` 备注，网页显示网易云返回的歌单名。
+- 命令行可用 `python sync_playlists.py --add 歌单ID` 或 `python sync_playlists.py --remove 歌单ID`。把 `歌单ID` 换成实际数字。增删操作会随即同步全部歌单。
 
-```text
-index.html / main.js   页面结构、主要样式、入口与 Hash 路由
-personal.js            时钟与天气
-books.js               漫画、轻小说收藏数据
-album.js               相册预览交互
-music.css / music.js    歌单页面与全站播放器
-playlist-groups.js     年份、月份识别和排序
-playlists.json         站长维护的歌单清单
-music-config.js        自动生成的歌单索引
-music-data/            自动生成的歌曲快照
-assets/                图片、原背景音乐、项目 Logo 与 OC 图
-sync_playlists.py      本机歌单同步脚本
-preview.py             可选的本地静态服务器
-.nojekyll              让 GitHub Pages 直接提供静态文件
-```
+同步成功后，请把 `playlists.json`、`music-config.js` 和 `music-data/` 一起保留。若部分歌单同步失败，原索引会保留，但部分曲目文件可能已更新。请检查终端提示的失败 ID，重试成功后再运行 `npm test` 和构建命令。
 
-仓库中可能仍保留早期版本的素材与文件；当前页面使用的资源集中在 `assets/`。`.private/`、缓存和本地数据库不参与发布，也不应提交。
+歌单名如 `26 chapter1` 或 `2026 Chapter 1` 会归入 2026 年 1 月。列表按年月从新到旧排列，无法识别的歌单归入“其他”。每页展示 8 张歌单或 30 首歌曲。
 
-## 部署与更新
+## GitHub Pages
 
-站点仓库为 `ch20070319-glitch/ch20070319-glitch.github.io`。将本目录内容放在仓库根目录，在 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。推送到 `main` 后，`.github/workflows/pages.yml` 安装锁定依赖、构建并发布 `dist/`。可在 Actions 中查看部署结果或手动运行。歌单在本机同步，提交生成的数据文件即可。
+**本地构建和预览不会更新线上网站。** 仓库 `ch20070319-glitch/ch20070319-glitch.github.io` 的 `.github/workflows/pages.yml` 配置了自动发布。推送到 `main` 或手动运行该工作流，会安装依赖、构建并将 `dist/` 发布到 GitHub Pages。要保留线上版本，请将修改留在本地或独立分支。
 
-## 播放与素材说明
-
-歌单快照保存的是歌曲名称、歌手、封面与公开音源链接，不会批量下载音乐。部分歌曲可能因版权、区域、会员限制或音源失效无法播放，可切换歌曲或前往网易云收听；浏览器通常需要用户点击播放后才允许发声。
-
-站内收藏封面、游戏图片、音乐与插画属于相应权利人，用于个人展示与分享。noter 项目图标使用 AI 辅助创作；MOYUKER 项目形象与 Asker OC 设定图用于展示个人项目和角色设定。
+站内收藏封面、游戏图片、插画与音乐归相应权利人所有，用于个人展示与分享。noter 项目图标使用 AI 辅助创作。

@@ -4,7 +4,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent / 'dist'
 
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
@@ -40,8 +40,10 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--port', type=int, default=8765)
     args = parser.parse_args()
+    if not (ROOT / 'index.html').exists():
+        parser.error('Build the site with npm run build before previewing it.')
     server = ThreadingHTTPServer(('127.0.0.1', args.port), Handler)
-    print(f'Local: http://127.0.0.1:{args.port}/#music', flush=True)
+    print(f'Local: http://127.0.0.1:{args.port}/', flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
