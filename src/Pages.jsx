@@ -1,92 +1,61 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { bookData } from '../books.js';
-import { games, photos } from './archive.js';
-import { Icon, IconButton } from './Icon.jsx';
+import { games, photos, characters } from './archive.js';
+import { Icon } from './Icon.jsx';
 import { media } from './media.js';
+import { navigate, closeLayer } from './navigation.js';
+import { Copy, Viewer, ImageViewer } from './Viewer.jsx';
+import { PageTitle } from './PageTitle.jsx';
+export { Explore } from './Projects.jsx';
 
 const twoDigits = value => String(value).padStart(2, '0');
-const sections = {
-  collection: '01 / Collection', fragments: '02 / Gallery', games: '03 / Games',
-  music: '04 / Music', future: '05 / Explore', contact: '06 / Contact',
-};
+const bookKey = book => book.cover.split('/').pop().split('.')[0];
 
-export function PageTitle({ id, title, description, children }) {
+export function Collection({ kind = 'comic', setKind, item }) {
+  const book = bookData.find(b => bookKey(b) === item);
+  const category = book?.kind || kind;
+  const books = bookData.filter(b => b.kind === category);
+  useEffect(() => {
+    if (book && kind !== category) setKind(category);
+  }, [book, kind, category, setKind]);
   return (
-    <div className={'page-title ' + id}>
-      <div className="page-heading">
-        <div>
-          <div className="eyebrow" lang="en">{sections[id]}</div>
-          <h1 tabIndex={-1}>{title}</h1>
-          {description && <p>{description}</p>}
-        </div>
-      </div>
-      {children}
-    </div>
-  );
-}
-
-function Viewer({ label, close, step, children, type }) {
-  const dialog = useRef(null);
-  const touch = useRef(null);
-  useLayoutEffect(() => {
-    const node = dialog.current;
-    node.showModal();
-    return () => node.close();
-  }, []);
-  function onKeyDown(event) {
-    if (!step || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
-    event.preventDefault();
-    step(event.key === 'ArrowLeft' ? -1 : 1);
-  }
-  function swipe(event) {
-    if (!step || !touch.current) return;
-    const { clientX, clientY } = event.changedTouches[0];
-    const dx = clientX - touch.current.clientX;
-    const dy = clientY - touch.current.clientY;
-    if (Math.abs(dx) > 55 && Math.abs(dx) > 1.5 * Math.abs(dy)) step(dx < 0 ? 1 : -1);
-  }
-  return (
-    <dialog ref={dialog} aria-label={label} className={'viewer ' + type}
-      onKeyDown={onKeyDown} onCancel={close}
-      onTouchStart={event => { touch.current = event.touches.length === 1 ? event.touches[0] : null; }}
-      onTouchEnd={swipe} onClick={event => { if (event.target === dialog.current) close(); }}>
-      <div className="viewer-inner">
-        <IconButton className="close" icon="close" label="关闭" onClick={close} />
-        {children}
-      </div>
-    </dialog>
-  );
-}
-
-export function Collection({ kind, setKind }) {
-  const [book, setBook] = useState(null);
-  const books = bookData.filter(item => item.kind === kind);
-  return (
-    <section className="wrap page">
-      <PageTitle id="collection" title="故事收藏室" description="点开封面，读读我给每本书留的几句话。">
+    <section className="wrap page book-page">
+      <PageTitle id="collection" title="我的书架" description="点开封面，读读我给每本书留的几句话。">
         <div className="switches" role="group" aria-label="收藏分类">
           {[['comic', '漫画'], ['lightnovel', '轻小说']].map(([key, name]) => (
-            <button key={key} aria-pressed={kind === key} onClick={() => setKind(key)}>
+            <button key={key} aria-pressed={category === key} onClick={() => setKind(key)}>
               {name} <small>{bookData.filter(b => b.kind === key).length}</small>
             </button>
           ))}
         </div>
       </PageTitle>
-      <div className="books" key={kind}>
-        {books.map(item =>
-          <button className="book" key={item.cover} onClick={() => setBook(item)} aria-label={'阅读《' + item.title + '》的感想'}>
-            <span className="cover"><img src={media(item.cover)} alt="" loading="lazy" /></span>
-            <span className="book-title">{item.title}</span>
-          </button>
-        )}
+      <div className="books" key={category}>
+        {books.map((b, i) => {
+          const key = bookKey(b);
+          const snippet = key === 'comic2' ? '印象最深的是男主，超人般的行动力和情商。'
+            : key === 'lightnovel1' ? b.review.split('。').slice(0, 2).join('。') + '。' : '';
+          return (
+            <button className="book" key={key} aria-label={'阅读《' + b.title + '》的感想'}
+              onClick={() => navigate('collection/' + key, { layer: true })}>
+              <span className="cover">
+                <img src={media(b.cover)} alt="" loading="lazy" />
+                <span className="entry-badge">NO. {twoDigits(i + 1)}</span>
+                <span className="image-action"><Icon name="external" /></span>
+              </span>
+              <span className="book-title">{b.title}</span>
+              {snippet && <span className="snippet">{snippet}</span>}
+            </button>
+          );
+        })}
       </div>
       {book && (
-        <Viewer label={book.title + ' · 阅读感想'} type="book-viewer" close={() => setBook(null)}>
+        <Viewer label={book.title + ' · 阅读感想'} type="book-viewer" close={() => closeLayer('collection')}>
           <img src={media(book.cover)} alt={book.title + '的封面'} />
           <div>
-            <span className="tag">{kind === 'comic' ? '漫画' : '轻小说'} · 阅读手记</span>
+            <span className="label">{category === 'comic' ? '漫画' : '轻小说'} · 阅读手记</span>
             <h2>{book.title}</h2>
             <p>{book.review}</p>
+            <Copy label="复制书评链接" route={'collection/' + item} />
           </div>
         </Viewer>
       )}
@@ -94,118 +63,82 @@ export function Collection({ kind, setKind }) {
   );
 }
 
-export function Gallery() {
-  const [index, setIndex] = useState(null);
-  const current = photos[index];
-  const step = direction => setIndex(n => (n + direction + photos.length) % photos.length);
+export function Gallery({ item }) {
   return (
-    <section className="wrap page">
-      <PageTitle id="fragments" title="生活切片" description="生活碎片，喜欢的插画，还有不想忘记的瞬间。">
-        <span className="count">{photos.length} 张照片</span>
+    <section className="wrap page gallery-page">
+      <PageTitle id="fragments" title="生活切片" description="日常随拍、喜欢的插画，和游戏里的小瞬间。">
+        <span className="count">{twoDigits(photos.length)} 张图</span>
       </PageTitle>
       <div className="photos">
         {photos.map((photo, i) =>
-          <button className="photo" key={photo.file} onClick={() => setIndex(i)} aria-label={'放大查看' + photo.alt}>
+          <button className="photo" key={photo.file} aria-label={'放大查看' + photo.alt}
+            onClick={() => navigate('fragments/' + photo.id, { layer: true })}>
             <span className="photo-image">
               <img src={media('assets/' + photo.file)} alt="" loading="lazy" />
-              <Icon name="expand" size={19} />
+              <span className="image-action"><Icon name="expand" size={17} /></span>
             </span>
-            <span className="photo-caption">{photo.caption}<small>{twoDigits(i + 1)}</small></span>
+            <span className="photo-caption">{photo.caption}<small>FRAME / {twoDigits(i + 1)}</small></span>
           </button>
         )}
       </div>
-      {current && (
-        <Viewer label="照片预览" type="photo-viewer" step={step} close={() => setIndex(null)}>
-          <img key={current.file} src={media('assets/' + current.file)} alt={current.alt} />
-          <div className="viewer-controls">
-            <IconButton icon="left" label="上一张照片" onClick={() => step(-1)} />
-            <span aria-live="polite">{current.caption}<small>{index + 1} / {photos.length}</small></span>
-            <IconButton icon="right" label="下一张照片" onClick={() => step(1)} />
-          </div>
-        </Viewer>
-      )}
+      <ImageViewer images={photos} item={item} page="fragments" />
     </section>
   );
 }
 
-export function Games() {
+export function Games({ item, opened = [], setOpened }) {
+  // Current item can be a shared link. Other expanded reviews survive tab changes.
+  function toggle(game) {
+    const current = game.id === item;
+    if (current || opened.includes(game.id)) {
+      setOpened(old => old.filter(id => id !== game.id));
+      if (current) navigate('games', { replace: true });
+    } else setOpened(old => [...old, game.id]);
+  }
   return (
-    <section className="wrap page">
+    <section className="wrap page games-page">
       <PageTitle id="games" title="游戏角落" description="我玩过，并且想安利给你的游戏。">
         <a className="btn secondary" href="https://steamcommunity.com/id/ch20070319/" target="_blank" rel="noopener noreferrer">
           <Icon name="steam" /> 我的 Steam <Icon name="external" size={16} />
         </a>
       </PageTitle>
       <div className="games-grid">
-        {games.map(game => (
-          <article key={game.file} className="game">
-            <img src={media('assets/games/' + game.file)} alt={game.title + '封面'} loading="lazy" />
-            <div className="game-body">
-              <div className="game-title">
-                <h2>{game.title}</h2>
-                <span aria-label={'个人评分 ' + game.rating + ' 分，满分 5 分'}>
+        {games.map((game, i) => {
+          const active = item === game.id;
+          const expanded = active || opened.includes(game.id);
+          const more = game.review !== game.excerpt;
+          return (
+            <article key={game.id} className={'game ' + (game.portrait ? 'portrait' : 'landscape')}
+              data-current-entry={active || undefined} tabIndex={-1}>
+              <div className="game-index">
+                <span className="eyebrow">Game / {twoDigits(i + 1)}</span>
+                <span className="rating" aria-label={'个人评分 ' + game.rating + ' 分，满分 5 分'}>
                   <Icon name="star" size={16} /> {game.rating}<small>/ 5</small>
                 </span>
               </div>
-              <div className="game-tags">{game.tags.map(tag => <span className="tag" key={tag}>{tag}</span>)}</div>
-              <details>
-                <summary>阅读我的感想 <Icon name="down" size={16} /></summary>
-                <p>{game.review}</p>
-              </details>
-            </div>
-          </article>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-const characterArt = [
-  { file: 'asker-landscape.jpg', caption: '交互', alt: 'Asker 抬手操作悬浮在身旁的屏幕', width: 1280, height: 720 },
-  { file: 'asker-portrait.jpg', caption: '肖像', alt: 'Asker 正面肖像，黑发、方框眼镜和有线耳机', width: 1280, height: 1709 },
-];
-
-export function Explore() {
-  const [index, setIndex] = useState(null);
-  const current = characterArt[index];
-  const step = direction => setIndex(n => (n + direction + characterArt.length) % characterArt.length);
-  return (
-    <section className="wrap page explore-page">
-      <PageTitle id="future" title="探索计划" />
-      <h2 className="section-heading">Asker 的角色设定</h2>
-      <div className="character-art">
-        {characterArt.map(({ file, caption, alt, width, height }, i) => (
-          <button key={file} className="oc" aria-label={'放大查看人设图 · ' + caption} onClick={() => setIndex(i)}>
-            <img src={media('assets/oc/' + file)} alt={alt} width={width} height={height} />
-            <span><b>0{i + 1}</b> {caption} <Icon name="expand" size={17} /></span>
-          </button>
-        ))}
-      </div>
-      {current && (
-        <Viewer label="Asker 人设图" type="photo-viewer oc-viewer" step={step} close={() => setIndex(null)}>
-          <img key={current.file} src={media('assets/oc/' + current.file)} alt={current.alt} />
-          <div className="viewer-controls">
-            <IconButton icon="left" label="上一张人设图" onClick={() => step(-1)} />
-            <span aria-live="polite">{current.caption} · {index + 1} / {characterArt.length}</span>
-            <a href={media('assets/oc/' + current.file)} target="_blank" rel="noopener">原图 <Icon name="external" size={15} /></a>
-            <IconButton icon="right" label="下一张人设图" onClick={() => step(1)} />
-          </div>
-        </Viewer>
-      )}
-      <h2 className="section-heading">我的小项目</h2>
-      <div className="projects">
-          {[
-            ['noter', '日常账本', 'noter-logo'],
-            ['MOYUKER', 'TRAE 1024 活动制作的摸鱼小测试', 'moyuker-original'],
-          ].map(([name, body, art]) => (
-            <article className="project" key={name}>
-              <img src={media('assets/projects/' + art + '.webp')} alt={name + ' 项目形象'} />
-              <div>
-                <h3>{name} <span className="tag">完善中</span></h3>
-                <p>{body}</p>
+              <div className="game-main">
+                <div className="game-cover">
+                  <img src={media('assets/games/' + game.file)} alt={game.title + '封面'} loading="lazy" />
+                </div>
+                <div className="game-body">
+                  <h2>{game.title}</h2>
+                  <div className="game-tags">{game.tags.map(tag => <span className="tag" key={tag}>{tag}</span>)}</div>
+                  <p id={'review-' + game.id}>{expanded ? game.review : game.excerpt}</p>
+                </div>
+              </div>
+              <div className="game-bottom">
+                {more && <button className="action-link expand-review" aria-expanded={expanded}
+                  aria-controls={'review-' + game.id} onClick={() => toggle(game)}>
+                  {expanded ? '收起短评' : '阅读完整短评'} <Icon name="down" size={16} />
+                </button>}
+                {game.id === 'palworld' && <a className="action-link related" href="#fragments/palworld">
+                  去相册看「和暗巫猫」<Icon name="external" size={15} />
+                </a>}
+                <Copy label="复制短评链接" route={'games/' + game.id} />
               </div>
             </article>
-          ))}
+          );
+        })}
       </div>
     </section>
   );
@@ -214,47 +147,50 @@ export function Explore() {
 const qq = '646467654';
 const email = 'chenghao@mails.neu.edu.cn';
 
-export function Contact() {
-  const [state, setState] = useState('');
-  const fallback = useRef(null);
-  useEffect(() => {
-    if (state === 'manual') fallback.current?.select();
-    if (state !== 'copied') return;
-    const timeout = setTimeout(() => setState(''), 2500);
-    return () => clearTimeout(timeout);
-  }, [state]);
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(qq);
-      setState('copied');
-    } catch {
-      setState('manual');
-    }
-  }
+
+function Character({ art, index }) {
   return (
-    <section className="wrap page">
-      <PageTitle id="contact" title="联系我" description="从一个共同的喜好，开始一段对话。" />
+    <button className="oc" data-art={art.id} aria-label={'放大查看人设图 · ' + art.caption}
+      onClick={() => navigate('contact/' + art.id, { layer: true })}>
+      <img src={media('assets/oc/' + art.file)} alt={art.alt} loading={index === 0 ? 'eager' : 'lazy'} />
+      <span className="photo-caption">{art.caption}<small>FIG. 0{index + 1}</small><Icon name="expand" size={16} /></span>
+    </button>
+  );
+}
+
+export function Contact({ item }) {
+  return (
+    <section className="wrap page about">
+      <PageTitle id="contact" title="关于 Asker" />
       <div className="contact-body">
-        <div className="postcard">
-          <img src={media('assets/oc/asker-landscape.jpg')} alt="Asker 与悬浮屏幕" />
-          <p>Search, ask, and get the answer you want.</p>
-        </div>
-        <div className="contacts">
-          <a href={'mailto:' + email}>
-            <Icon name="mail" /><span><strong>Email</strong>{email}</span><Icon name="external" />
-          </a>
-          <a href="https://github.com/ch20070319-glitch" target="_blank" rel="noopener noreferrer">
-            <Icon name="github" /><span><strong>GitHub</strong>ch20070319-glitch</span><Icon name="external" />
-          </a>
-          <button onClick={copy} aria-label={'复制 QQ 号 ' + qq}>
-            <Icon name="qq" /><span><strong>QQ</strong>{qq}</span><Icon name={state === 'copied' ? 'check' : 'copy'} />
-          </button>
-          <div role="status">
-            {state === 'copied' && '已复制 QQ 号'}
-            {state === 'manual' && <label>请手动复制 QQ 号 <input readOnly ref={fallback} value={qq} /></label>}
+        <Character art={characters[0]} index={0} />
+        <div className="bio">
+          <span className="eyebrow" lang="en">A small world by Asker</span>
+          <h2>你好，我是 Asker。</h2>
+          <p>喜欢漫画、轻小说和游戏，也习惯把喜欢的歌按月收进歌单。偶尔写点代码，把日常里的小念头做成<a href="#future">小项目</a>。</p>
+          <blockquote lang="en">Search, ask, and get the answer you want.</blockquote>
+          <div className="contacts">
+            <div>
+              <a href={'mailto:' + email}><Icon name="mail" /><span><strong>Email</strong>{email}</span></a>
+              <Copy label="复制邮箱" value={email} />
+            </div>
+            <div>
+              <a href="https://github.com/ch20070319-glitch" target="_blank" rel="noopener noreferrer">
+                <Icon name="github" /><span><strong>GitHub</strong>ch20070319-glitch</span><Icon name="external" />
+              </a>
+            </div>
+            <div>
+              <span><Icon name="qq" /><span><strong>QQ</strong>{qq}</span></span>
+              <Copy label="复制 QQ" value={qq} />
+            </div>
           </div>
         </div>
       </div>
+      <h2 className="section-heading">角色设定 <small lang="en">Character archive</small></h2>
+      <div className="character-art">
+        {characters.slice(1).map((art, i) => <Character key={art.id} art={art} index={i + 1} />)}
+      </div>
+      <ImageViewer images={characters} item={item} page="contact" />
     </section>
   );
 }

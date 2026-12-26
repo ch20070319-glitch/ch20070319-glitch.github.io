@@ -1,42 +1,44 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Header, Home, pages } from './Shell.jsx';
+import { Header, Home } from './Shell.jsx';
 import { Collection, Gallery, Games, Explore, Contact } from './Pages.jsx';
 import { MusicPage, Player, usePlayback } from './Music.jsx';
+import { pages, parseHash, subscribe } from './navigation.js';
 import './styles.css';
 import './pages.css';
 import './music.css';
 
-function route() {
-  const id = location.hash.slice(1) || 'home';
-  if (Object.hasOwn(pages, id)) return id;
-  history.replaceState(null, '', '#home');
-  return 'home';
-}
+const currentHash = () => location.hash;
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
 function App() {
-  const [page, setPage] = useState(route);
+  const { page, item } = parseHash(useSyncExternalStore(subscribe, currentHash));
   const [cover, setCover] = useState(0);
   const [shelf, setShelf] = useState('comic');
+  const [openedGames, setOpenedGames] = useState([]);
   const [visitedMusic, setVisitedMusic] = useState(false);
   const player = usePlayback();
-  const firstVisit = useRef(true);
-
-  useEffect(() => {
-    const navigate = () => setPage(route());
-    window.addEventListener('hashchange', navigate);
-    return () => window.removeEventListener('hashchange', navigate);
-  }, []);
+  const previous = useRef(null);
 
   useLayoutEffect(() => {
     document.title = 'Asker · ' + pages[page];
     if (page === 'music') setVisitedMusic(true);
-    if (!firstVisit.current) {
+    if (page !== previous.current) {
       window.scrollTo({ top: 0, behavior: 'instant' });
-      document.querySelector('main h1')?.focus({ preventScroll: true });
+      if (previous.current && !document.querySelector('dialog[open]')) {
+        document.querySelector('main h1')?.focus({ preventScroll: true });
+      }
+      previous.current = page;
     }
-    firstVisit.current = false;
-  }, [page]);
+    if (item && (page === 'games' || page === 'music')) {
+      const frame = requestAnimationFrame(() => {
+        const active = document.querySelector('main [data-current-entry]');
+        active?.scrollIntoView({ block: 'start', behavior: 'instant' });
+        active?.focus({ preventScroll: true });
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [page, item]);
 
   return (
     <>
@@ -47,19 +49,20 @@ function App() {
       <Header page={page} />
       <main id="content" tabIndex={-1}>
         {page === 'home' && <Home cover={cover} setCover={setCover} />}
-        {page === 'collection' && <Collection kind={shelf} setKind={setShelf} />}
-        {page === 'fragments' && <Gallery />}
-        {page === 'games' && <Games />}
+        {page === 'collection' && <Collection kind={shelf} setKind={setShelf} item={item} />}
+        {page === 'fragments' && <Gallery item={item} />}
+        {page === 'games' && <Games item={item} opened={openedGames} setOpened={setOpenedGames} />}
         {page === 'future' && <Explore />}
-        {page === 'contact' && <Contact />}
+        {page === 'contact' && <Contact item={item} />}
         {visitedMusic || page === 'music' ?
-          <div hidden={page !== 'music'}><MusicPage player={player} /></div> : null}
+          <div hidden={page !== 'music'}><MusicPage player={player} item={page === 'music' ? item : ''} /></div> : null}
       </main>
-      <footer className="wrap site-footer">
+      {page !== 'home' && <footer className="wrap site-footer">
         <a href="#home">© Asker</a>
-        {page !== 'contact' && <span>Search, ask, and get the answer you want.</span>}
-      </footer>
-      <Player player={player} />
+        {page !== 'contact' && <span lang="en">Search, ask, and get the answer you want.</span>}
+        <button onClick={() => { window.scrollTo(0, 0); document.querySelector('main h1')?.focus(); }}>回到顶部 ↑</button>
+      </footer>}
+      <Player player={player} page={page} />
     </>
   );
 }

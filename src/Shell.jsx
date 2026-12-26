@@ -3,10 +3,8 @@ import { Icon, IconButton } from './Icon.jsx';
 import { readWeather } from './weather.js';
 import { media } from './media.js';
 
-export const pages = {
-  home: '首页', collection: '收藏', fragments: '相册', games: '游戏',
-  music: '音乐', future: '探索', contact: '联系',
-};
+import { pages } from './navigation.js';
+export { pages };
 
 const timeFormat = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit', second: '2-digit',
@@ -64,6 +62,10 @@ export function Header({ page }) {
   useEffect(() => setOpen(false), [page]);
   useEffect(() => {
     if (!open) return;
+    bar.current.querySelector('nav a')?.focus({ preventScroll: true });
+    const wide = window.matchMedia('(min-width: 861px)');
+    const reset = () => setOpen(false);
+    wide.addEventListener('change', reset);
     function outside(event) {
       if (!bar.current.contains(event.target)) setOpen(false);
     }
@@ -74,6 +76,7 @@ export function Header({ page }) {
     document.addEventListener('focusin', outside);
     document.addEventListener('keydown', escape);
     return () => {
+      wide.removeEventListener('change', reset);
       document.removeEventListener('pointerdown', outside);
       document.removeEventListener('focusin', outside);
       document.removeEventListener('keydown', escape);
@@ -89,17 +92,17 @@ export function Header({ page }) {
 
   function follow(id) {
     setOpen(false);
-    if (id === page) window.scrollTo(0, 0);
+    if (id === page) {
+      window.scrollTo(0, 0);
+      if (open) menu.current?.focus();
+    }
   }
   return (
     <header className="site-header" ref={bar}>
       <div className="wrap header-content">
         <a className="brand" href="#home" aria-label="Asker 首页" onClick={() => follow('home')}>
-          <svg viewBox="0 0 50 44" aria-hidden="true" className="monogram">
-            <path fill="currentColor" d="M0 42 21 2h10L10 42zm28-21 5-10 16 31H16l5-9h13z"/>
-            <path fill="var(--yellow)" d="m19 27 5-9 5 9z"/>
-          </svg>
-          <span>ASKER</span>
+          <img src={media('assets/avatar.webp')} alt="" width="38" height="38" />
+          <span>Asker</span>
         </a>
         <nav className={'nav-links' + (open ? ' expanded' : '')} aria-label="主导航" id="navigation">
           {Object.entries(pages).map(([id, name]) => (
@@ -123,108 +126,77 @@ export function Header({ page }) {
 }
 
 const illustrations = [
-  ['oc/asker-cover.jpg', 'Asker 戴着眼镜和耳机，站在铁丝网前'],
-  ['pic1.webp', '收藏插画 · 红线与白发少女'],
-  ['background.webp', '收藏插画 · 少女与猫'],
+  ['pic1.webp', '红线与白发少女', 'Illustration', '去相册看原图', '#fragments/red-thread'],
+  ['oc/asker-cover.jpg', 'Asker 站在铁丝网前', 'Character', '认识 Asker', '#contact'],
+  ['background.webp', '少女与猫', 'Illustration', '看看少女与猫', '#fragments/girl-cat'],
 ];
 
-const portals = [
-  ['collection', '故事收藏室', 'Collection'],
-  ['fragments', '生活切片', 'Gallery'],
-  ['games', '游戏角落', 'Games'],
-  ['music', '音乐歌单', 'Music'],
-];
-
-// A geometric wordmark with a matching cut in the K and R.
-function Wordmark() {
+function Cover({ cover, setCover }) {
+  const [file, alt, type, action, target] = illustrations[cover];
+  const start = useRef(null);
+  const move = n => setCover((cover + n + illustrations.length) % illustrations.length);
+  function shift(event) {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+    event.preventDefault();
+    const direction = event.key === 'ArrowRight' ? 1 : -1;
+    move(direction);
+    const buttons = event.currentTarget.querySelectorAll('button');
+    buttons[(cover + direction + buttons.length) % buttons.length].focus();
+  }
   return (
-    <svg viewBox="0 0 464 96" fill="currentColor" fillRule="evenodd" aria-hidden="true">
-      <path d="M0 95 33 1h32l33 94H71l-5-17H31l-5 17zm37-37h23L48.5 21z"/>
-      <path d="M179 30h-25v-5l-4-4h-21l-4 4v9l5 3 36 6 14 12v26l-14 14h-53L99 81V66h25v5l4 4h23l4-4v-9l-5-3-37-6-13-12V15l14-14h51l14 14z"/>
-      <path d="M189 1h25v39l29-39h29l-34 43 36 51h-31l-29-44v44h-25z"/>
-      <path d="M278 1h71v21h-46v15h40v20h-40v17h46v21h-71z"/>
-      <path d="M358 1h64l15 15v31l-14 13 19 35h-28l-17-32h-14v32h-25zm25 21v21h24l5-5V27l-5-5z"/>
-      <path d="M446 77h18v18h-18z" fill="var(--yellow)"/>
-    </svg>
+    <div className={'hero-art slide-' + cover}
+      onTouchStart={event => { start.current = event.touches.length === 1 ? event.touches[0] : null; }}
+      onTouchEnd={event => {
+        if (!start.current) return;
+        const dx = event.changedTouches[0].clientX - start.current.clientX;
+        const dy = event.changedTouches[0].clientY - start.current.clientY;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) move(dx < 0 ? 1 : -1);
+        start.current = null;
+      }}>
+      <div className="art-window">
+        <a href={target} className="cover-link" aria-label={action + ' · ' + alt}>
+          <img key={file} src={media('assets/' + file)} alt={alt} fetchPriority="high" />
+        </a>
+        <span className="art-number" lang="en">Visual collection / 00{cover + 1}</span>
+        <div className="slide-controls" role="group" aria-label="切换首页插画" onKeyDown={shift}>
+          {illustrations.map(([key, caption], i) =>
+            <button key={key} aria-label={'第 ' + (i + 1) + ' 张插画'} title={caption}
+              aria-pressed={i === cover} onClick={() => setCover(i)}>0{i + 1}</button>
+          )}
+        </div>
+        <a className="cover-caption" href={target} aria-live="polite">
+          <small lang="en">{type} &nbsp; / &nbsp; 0{cover + 1}</small>
+          <strong>{action}<Icon name="external" size={24} /></strong>
+        </a>
+      </div>
+    </div>
   );
 }
 
-function SectionMark({ id }) {
-  const designs = {
-    collection: <>
-      <path d="M8 13h15l7 4v35l-8-4H8zm48 0H41l-7 4v35l8-4h14z" />
-      <path d="M3 18v35h18l9 4h4l9-4h18V18M32 18v36" fill="none" stroke="currentColor" strokeWidth="3" />
-      <path fill="var(--yellow)" d="M42 13h8v17l-4-3-4 3z"/>
-    </>,
-    fragments: <>
-      <path d="M4 19h12l5-8h22l5 8h12v33H4z"/>
-      <path d="M7 13h8v4H7z" />
-      <circle cx="32" cy="34" r="13" fill="none" stroke="var(--surface)" strokeWidth="3.5"/>
-      <path d="M24 34a8 8 0 0 1 8-8" fill="none" stroke="var(--yellow)" strokeWidth="3"/>
-      <path d="M48 23h8v4h-8z" fill="var(--yellow)"/>
-    </>,
-    games: <>
-      <path d="M17 15h30q8 0 10 10l5 20q1 8-8 8-5 0-14-11H24Q15 53 10 53q-9 0-8-8l5-20q2-10 10-10z"/>
-      <path fill="var(--surface)" d="M17 22h5v6h6v5h-6v6h-5v-6h-6v-5h6z"/>
-      <circle cx="41" cy="34" r="3.6" fill="var(--surface)" />
-      <circle cx="49" cy="26" r="3.6" fill="var(--yellow)" />
-    </>,
-    music: <>
-      <path d="M8 37V30a24 24 0 1 1 48 0v7" fill="none" stroke="currentColor" strokeWidth="6"/>
-      <path d="M8 30h12v25H10l-6-6V34zm48 0H44v25h10l6-6V34zM23 31h4v22h-4zm14 0h4v22h-4z"/>
-      <path d="M18 13q14-10 28 0" fill="none" stroke="var(--yellow)" strokeWidth="4"/>
-    </>,
-  };
-  return <svg className="section-mark" viewBox="0 0 64 64" aria-hidden="true" fill="currentColor">{designs[id]}</svg>;
-}
-
 export function Home({ cover, setCover }) {
-  const [file, alt] = illustrations[cover];
-  const move = step => setCover((cover + step + illustrations.length) % illustrations.length);
   return (
-    <div className="landing">
-      <section className={'hero slide-' + cover} aria-labelledby="welcome">
-        <div className="blueprint" aria-hidden="true"><i /><i /></div>
-        <div className="hero-art">
-          <img key={file} src={media('assets/' + file)} alt={alt} fetchPriority="high" />
-          <div className="art-edge" aria-hidden="true"><i /></div>
-          <span className="art-index" aria-hidden="true">ILLUST. &nbsp; / &nbsp; 0{cover + 1}</span>
-        </div>
-        <div className="wrap hero-body">
-          <div className="intro">
-            <div className="eyebrow" lang="en">Personal Archive</div>
-            <h1 id="welcome" tabIndex={-1}><span className="sr-only">Asker</span><Wordmark /></h1>
-            <h2>收集喜欢，也制造一点有趣。</h2>
-            <p>我给漫画写短评，也把喜欢的歌按月存成歌单。<br />这里还有日常随拍和我做的小项目。</p>
-            <div className="hero-actions">
-              <a className="btn primary" href="#collection">逛逛我的收藏 <Icon name="arrow" size={19} /></a>
-              <a className="btn github" href="https://github.com/ch20070319-glitch" rel="noopener noreferrer" target="_blank">
-                <Icon name="github" size={19} /> GitHub <Icon name="external" size={15} />
-              </a>
-            </div>
+    <div className="wrap landing">
+      <section className="hero" aria-labelledby="welcome">
+        <div className="intro">
+          <div className="eyebrow" lang="en">A small world by Asker</div>
+          <h1 id="welcome" tabIndex={-1}>ASKER<sup aria-hidden="true">© 03</sup></h1>
+          <h2>收集喜欢，<br />也制造一点有趣。</h2>
+          <p>我给漫画写短评，也把喜欢的歌按月存成歌单。<br />这里还有日常随拍和我做的小项目。</p>
+          <div className="hero-actions">
+            <a className="btn primary" href="#collection">逛逛我的书架 <Icon name="external" /></a>
+            <a className="text-link" href="#future">看看我的作品 <Icon name="external" /></a>
           </div>
-          <div className="slide-controls" role="group" aria-label="切换首页插画">
-            <IconButton label="上一张插画" icon="left" size={17} onClick={() => move(-1)} />
-            {illustrations.map(([key, caption], i) =>
-              <button key={key} aria-label={'第 ' + (i + 1) + ' 张插画'} title={caption}
-                aria-pressed={i === cover} className="dot" onClick={() => setCover(i)}>0{i + 1}</button>
-            )}
-            <IconButton label="下一张插画" icon="right" size={17} onClick={() => move(1)} />
+          <div className="motto" lang="en"><small>Personal motto &nbsp;/&nbsp; 01</small>
+            <span>Search, ask, and get the answer you want.</span>
           </div>
         </div>
+        <Cover cover={cover} setCover={setCover} />
       </section>
-      <nav className="wrap portals" aria-label="兴趣导航">
-        {portals.map(([id, title, sub], i) => (
-          <a className={'portal ' + id} href={'#' + id} key={id}>
-            <div>
-              <p lang="en"><b>0{i + 1}</b> / {sub}</p>
-              <h2>{title}</h2>
-            </div>
-            <Icon name="arrow" size={22} />
-            <SectionMark id={id} />
-          </a>
-        ))}
-      </nav>
+      <a className="pick" href="#games/slay-the-spire">
+        <span className="label">本期选摘</span><b>《杀戮尖塔》</b>
+        <span className="pick-line">前三把大概率被第三层教做人，别急着卸载。</span>
+        <span className="pick-more">读完整短评</span><Icon name="external" />
+      </a>
     </div>
   );
 }
